@@ -1,6 +1,6 @@
-import { useState, useRef, lazy, Suspense } from "react";
-import type ReCAPTCHAType from "react-google-recaptcha";
+import { useState, useRef } from "react";
 import { cn } from "@/lib/utils";
+import Turnstile, { type TurnstileHandle } from "./Turnstile";
 import {
   EnvelopeIcon,
   GitHubIcon,
@@ -10,27 +10,33 @@ import {
   YouTubeIcon,
 } from "./icons";
 
-const ReCAPTCHA = lazy(() => import("react-google-recaptcha"));
-
-const RECAPTCHA_SITE_KEY = import.meta.env.VITE_RECAPTCHA_SITE_KEY || "";
+const TURNSTILE_SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY || "";
+const CONTACT_API_URL = import.meta.env.VITE_CONTACT_API_URL || "/api/contact";
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function Contact() {
   const [formData, setFormData] = useState({ name: "", email: "", message: "" });
   const [status, setStatus] = useState<"idle" | "sending" | "success" | "error">("idle");
+  const [errorMessage, setErrorMessage] = useState("");
   const [errors, setErrors] = useState<{ [key: string]: boolean }>({});
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
-  const recaptchaRef = useRef<ReCAPTCHAType>(null);
-  const captchaConfigured = Boolean(RECAPTCHA_SITE_KEY);
+  const turnstileRef = useRef<TurnstileHandle>(null);
+  const captchaConfigured = Boolean(TURNSTILE_SITE_KEY);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrors({});
+    setErrorMessage("");
+
+    const trimmedName = formData.name.trim();
+    const trimmedEmail = formData.email.trim();
+    const trimmedMessage = formData.message.trim();
 
     const newErrors: { [key: string]: boolean } = {};
-    if (!formData.name) newErrors.name = true;
-    if (!formData.email) newErrors.email = true;
-    if (!formData.message) newErrors.message = true;
+    if (!trimmedName) newErrors.name = true;
+    if (!trimmedEmail || !EMAIL_PATTERN.test(trimmedEmail)) newErrors.email = true;
+    if (!trimmedMessage) newErrors.message = true;
 
     if (Object.keys(newErrors).length > 0) {
       setErrors(newErrors);
@@ -38,37 +44,46 @@ export default function Contact() {
     }
 
     if (!captchaConfigured) {
-      alert("Contact form is not configured. Add VITE_RECAPTCHA_SITE_KEY to your .env file.");
+      alert("Contact form is not configured. Add VITE_TURNSTILE_SITE_KEY to your .env file.");
       return;
     }
 
     if (!captchaToken) {
-      alert("Please complete the reCAPTCHA verification.");
+      alert("Please complete the verification check.");
       return;
     }
 
     setStatus("sending");
 
     try {
-      const emailjs = await import("@emailjs/browser");
-      await emailjs.default.send(
-        import.meta.env.VITE_EMAILJS_SERVICE_ID || "",
-        import.meta.env.VITE_EMAILJS_TEMPLATE_ID || "",
-        {
-          sender: formData.name,
-          email: formData.email,
-          message: formData.message,
-          "g-recaptcha-response": captchaToken,
-        },
-        import.meta.env.VITE_EMAILJS_PUBLIC_KEY || "",
-      );
+      const response = await fetch(CONTACT_API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: trimmedName,
+          email: trimmedEmail,
+          message: trimmedMessage,
+          turnstileToken: captchaToken,
+        }),
+      });
+
+      const payload = (await response.json().catch(() => ({}))) as { error?: string };
+      if (!response.ok) {
+        throw new Error(payload.error || "Failed to send message. Please try again.");
+      }
+
       setStatus("success");
       setFormData({ name: "", email: "", message: "" });
       setCaptchaToken(null);
-      recaptchaRef.current?.reset();
+      turnstileRef.current?.reset();
     } catch (err) {
-      console.error("EmailJS Error:", err);
+      console.error("Contact submission error:", err);
+      setErrorMessage(
+        err instanceof Error ? err.message : "Failed to send message. Please try again.",
+      );
       setStatus("error");
+      setCaptchaToken(null);
+      turnstileRef.current?.reset();
     }
   };
 
@@ -131,17 +146,17 @@ export default function Contact() {
 
             <div className="flex flex-col items-center space-y-6 mb-6">
               {captchaConfigured ? (
-                <Suspense fallback={<div className="h-[78px] w-[304px]" aria-hidden="true" />}>
-                  <ReCAPTCHA
-                    ref={recaptchaRef}
-                    sitekey={RECAPTCHA_SITE_KEY}
-                    onChange={(token) => setCaptchaToken(token)}
-                  />
-                </Suspense>
+                <Turnstile
+                  ref={turnstileRef}
+                  siteKey={TURNSTILE_SITE_KEY}
+                  onVerify={(token) => setCaptchaToken(token)}
+                  onExpire={() => setCaptchaToken(null)}
+                  onError={() => setCaptchaToken(null)}
+                />
               ) : (
                 <div className="bg-[#fcf8e3] border border-[#faebcc] text-[#8a6d3b] p-3 rounded-md text-sm text-center max-w-[400px]">
-                  reCAPTCHA is not configured. Copy <code>.env.example</code> to{" "}
-                  <code>.env</code> and set <code>VITE_RECAPTCHA_SITE_KEY</code>.
+                  Turnstile is not configured. Copy <code>.env.example</code> to{" "}
+                  <code>.env</code> and set <code>VITE_TURNSTILE_SITE_KEY</code>.
                 </div>
               )}
 
@@ -180,7 +195,7 @@ export default function Contact() {
 
             {status === "error" && (
               <div className="bg-[#f2dede] border-[#ebccd1] text-[#a94442] p-4 rounded-md mt-8 text-center max-w-[500px] mx-auto">
-                Failed to send message. Please try again.
+                {errorMessage || "Failed to send message. Please try again."}
               </div>
             )}
           </form>

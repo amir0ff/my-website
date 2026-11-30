@@ -1,0 +1,27 @@
+[Unit]
+Description=amiroff.org contact form API
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=amiroff
+Group=amiroff
+WorkingDirectory=/opt/amiroff-contact
+EnvironmentFile=/etc/amiroff-contact/contact.env
+Environment=NODE_ENV=production
+Environment=HOST=127.0.0.1
+Environment=PORT=3010
+ExecStart=/usr/bin/node /opt/amiroff-contact/server/index.mjs
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+UMask=0077
+MemoryMax=256M
+TasksMax=32
+
+[Install]
+WantedBy=multi-user.target

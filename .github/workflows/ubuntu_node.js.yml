@@ -36,13 +36,16 @@ jobs:
       - name: 🔎 Typecheck
         run: pnpm run typecheck
 
+      - name: 🧹 Lint
+        run: pnpm run lint
+
+      - name: 🧪 Test Contact API
+        run: pnpm run test:server
+
       - name: 🏗️ Build Vite Application
         run: pnpm run build
         env:
-          VITE_EMAILJS_SERVICE_ID: ${{ secrets.VITE_EMAILJS_SERVICE_ID }}
-          VITE_EMAILJS_TEMPLATE_ID: ${{ secrets.VITE_EMAILJS_TEMPLATE_ID }}
-          VITE_EMAILJS_PUBLIC_KEY: ${{ secrets.VITE_EMAILJS_PUBLIC_KEY }}
-          VITE_RECAPTCHA_SITE_KEY: ${{ secrets.VITE_RECAPTCHA_SITE_KEY }}
+          VITE_TURNSTILE_SITE_KEY: ${{ secrets.VITE_TURNSTILE_SITE_KEY }}
 
       # PRs build only — never rsync or purge production from a pull request.
       - name: 📂 Deploy

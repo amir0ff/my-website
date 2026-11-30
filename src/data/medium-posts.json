@@ -1,7 +1,21 @@
 {
-  "fetchedAt": "2026-10-10T13:22:17.259Z",
+  "fetchedAt": "2026-11-30T13:52:22.529Z",
   "source": "https://medium.com/feed/@amir0ff",
   "posts": [
+    {
+      "title": "From MyPalantir to Always-On AI Agents Across My Own Servers",
+      "link": "https://ai.plainenglish.io/from-mypalantir-to-always-on-ai-agents-across-my-own-servers-1047955b21cc?source=rss-80c837529dd0------2",
+      "pubDate": "Sun, 29 Nov 2026 08:48:25 GMT",
+      "description": "How my local Markdown workspace evolved into an OpenClaw + ACP agent mesh spanning my VPS, laptop, Raspberry Pi, and phone. A while back, I wrote How to Get Google Gemini Features for Half Price about MyPalantir — a lightweight folder of Markdown files, persistent chat logs, and ",
+      "thumbnail": "https://cdn-images-1.medium.com/max/640/1*siiCfBfmmiYSLVmqp-QfhA.jpeg",
+      "categories": [
+        "ai-agent",
+        "devops",
+        "self-hosted",
+        "productivity",
+        "artificial-intelligence"
+      ]
+    },
     {
       "title": "How to Get Google Gemini Features for Half Price",
       "link": "https://ai.plainenglish.io/how-to-get-google-gemini-features-for-half-price-c1942c699054?source=rss-80c837529dd0------2",
@@ -126,20 +140,6 @@
         "technology",
         "internet-of-things",
         "nodejs"
-      ]
-    },
-    {
-      "title": "How to set up advanced automatic deployment with Travis CI",
-      "link": "https://medium.com/free-code-camp/advanced-automatic-deployment-with-travis-ci-1da32f7930ce?source=rss-80c837529dd0------2",
-      "pubDate": "Mon, 17 Sep 2018 11:58:53 GMT",
-      "description": "This post is a sequel to my previous Advanced Web Development and Deployment Workflow tutorial. In that tutorial, I showed how I automated&#x2026; Continue reading on We’ve moved to freeCodeCamp.org/news »",
-      "thumbnail": "https://cdn-images-1.medium.com/max/640/1*zuVag9ipdXYb-A4ojT_FxQ.png",
-      "categories": [
-        "tech",
-        "programming",
-        "devops",
-        "web-development",
-        "javascript"
       ]
     }
   ]
