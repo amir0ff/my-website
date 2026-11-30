@@ -26,6 +26,15 @@ export default function SmoothScroll({
 
     setLenisInstance(lenis);
 
+    // Keep Lenis scroll limits immediately synced when below-fold sections expand.
+    const resizeObserver =
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(() => {
+            lenis.dimensions.resize();
+          })
+        : null;
+    resizeObserver?.observe(document.body);
+
     let rafId = 0;
     function raf(time: number) {
       lenis.raf(time);
@@ -35,6 +44,7 @@ export default function SmoothScroll({
     rafId = requestAnimationFrame(raf);
 
     return () => {
+      resizeObserver?.disconnect();
       cancelAnimationFrame(rafId);
       setLenisInstance(null);
       lenis.destroy();

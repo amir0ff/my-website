@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 
 interface TurnstileApi {
   render: (
@@ -97,10 +97,32 @@ const Turnstile = forwardRef<TurnstileHandle, TurnstileProps>(function Turnstile
   const containerRef = useRef<HTMLDivElement>(null);
   const widgetIdRef = useRef<string | null>(null);
   const callbacksRef = useRef({ onVerify, onExpire, onError });
+  const [nearViewport, setNearViewport] = useState(
+    () => typeof IntersectionObserver === "undefined",
+  );
 
   useEffect(() => {
     callbacksRef.current = { onVerify, onExpire, onError };
   }, [onVerify, onExpire, onError]);
+
+  useEffect(() => {
+    if (nearViewport) return;
+    const el = containerRef.current;
+    if (!el) return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setNearViewport(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "400px" },
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [nearViewport]);
 
   useImperativeHandle(
     ref,
@@ -115,7 +137,7 @@ const Turnstile = forwardRef<TurnstileHandle, TurnstileProps>(function Turnstile
   );
 
   useEffect(() => {
-    if (!siteKey) return;
+    if (!siteKey || !nearViewport) return;
     let cancelled = false;
 
     loadTurnstileScript()
@@ -142,7 +164,7 @@ const Turnstile = forwardRef<TurnstileHandle, TurnstileProps>(function Turnstile
         widgetIdRef.current = null;
       }
     };
-  }, [siteKey]);
+  }, [siteKey, nearViewport]);
 
   return <div ref={containerRef} className="min-h-[65px]" />;
 });

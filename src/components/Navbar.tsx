@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { scrollToTarget } from "@/lib/lenis";
+import { requestMountAllSections } from "@/lib/sections";
 import { BarsIcon, TimesIcon } from "./icons";
 
 const NAV_OFFSET = -70;
@@ -34,13 +35,13 @@ export default function Navbar() {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  const goToSection = (id: string) => {
+  const goToSection = async (id: string) => {
     setIsOpen(false);
     const hash = `#${id}`;
     if (location.hash !== hash) {
       history.pushState(null, "", hash);
-      window.dispatchEvent(new Event("hashchange"));
     }
+    await requestMountAllSections();
     scrollToTarget(hash, { offset: NAV_OFFSET });
   };
 

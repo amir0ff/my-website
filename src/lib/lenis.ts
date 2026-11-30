@@ -6,6 +6,11 @@ export function setLenisInstance(instance: Lenis | null) {
   lenis = instance;
 }
 
+/** Sync Lenis cached document height without interrupting an active scroll. */
+export function refreshLenisDimensions() {
+  lenis?.dimensions.resize();
+}
+
 /** Scroll via Lenis when available; fall back to native smooth scroll. */
 export function scrollToTarget(
   target: string | number,
@@ -14,6 +19,7 @@ export function scrollToTarget(
   const offset = options.offset ?? 0;
 
   if (lenis) {
+    lenis.dimensions.resize();
     lenis.scrollTo(target, { offset });
     return;
   }

@@ -45,6 +45,15 @@
   }
 }
 
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-scrolling iframe {
+  pointer-events: none;
+}
+
 @layer utilities {
   .img-circle {
     @apply rounded-full shadow-[0_5px_15px_0_rgba(0,0,0,0.6)];

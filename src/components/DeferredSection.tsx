@@ -1,15 +1,21 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { scrollToTarget } from "@/lib/lenis";
+import {
+  areAllSectionsRequested,
+  MOUNT_SECTIONS_EVENT,
+  requestMountAllSections,
+} from "@/lib/sections";
+import { refreshLenisDimensions, scrollToTarget } from "@/lib/lenis";
+
+const DEFERRED_HASHES = new Set(["#portfolio", "#blog", "#contact"]);
 
 /**
- * Mount children only once the placeholder nears the viewport (or the
- * section hash is requested). Keeps a stable `id` so in-page links work
- * before the heavy content mounts.
+ * Mount children when nearing the viewport, on post-load idle, or when
+ * hash navigation is requested. Keeps a stable `id` anchor before mount.
  */
 export default function DeferredSection({
   id,
   children,
-  rootMargin = "300px",
+  rootMargin = "400px",
   minHeight = 420,
   className,
   scrollOffset = -70,
@@ -24,22 +30,29 @@ export default function DeferredSection({
   const ref = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(() => {
     if (typeof IntersectionObserver === "undefined") return true;
-    if (id && typeof location !== "undefined" && location.hash === `#${id}`) {
+    if (areAllSectionsRequested()) return true;
+    if (typeof location !== "undefined" && DEFERRED_HASHES.has(location.hash)) {
       return true;
     }
     return false;
   });
 
   useEffect(() => {
-    if (!id) return;
-
-    const activateFromHash = () => {
-      if (location.hash === `#${id}`) setVisible(true);
+    const mount = () => setVisible(true);
+    const onHashChange = () => {
+      if (DEFERRED_HASHES.has(location.hash)) {
+        void requestMountAllSections();
+        setVisible(true);
+      }
     };
 
-    window.addEventListener("hashchange", activateFromHash);
-    return () => window.removeEventListener("hashchange", activateFromHash);
-  }, [id]);
+    window.addEventListener(MOUNT_SECTIONS_EVENT, mount);
+    window.addEventListener("hashchange", onHashChange);
+    return () => {
+      window.removeEventListener(MOUNT_SECTIONS_EVENT, mount);
+      window.removeEventListener("hashchange", onHashChange);
+    };
+  }, []);
 
   useEffect(() => {
     if (visible) return;
@@ -60,16 +73,22 @@ export default function DeferredSection({
     return () => observer.disconnect();
   }, [rootMargin, visible]);
 
+  // Handle initial page load with a deep-link hash (e.g. /#contact).
   useEffect(() => {
-    if (!visible || !id) return;
+    if (!id || typeof location === "undefined") return;
     if (location.hash !== `#${id}`) return;
 
-    const timer = window.setTimeout(() => {
-      scrollToTarget(`#${id}`, { offset: scrollOffset });
-    }, 50);
-
-    return () => window.clearTimeout(timer);
-  }, [visible, id, scrollOffset]);
+    let cancelled = false;
+    void requestMountAllSections().then(() => {
+      if (!cancelled) {
+        refreshLenisDimensions();
+        scrollToTarget(`#${id}`, { offset: scrollOffset });
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [id, scrollOffset]);
 
   return (
     <div
