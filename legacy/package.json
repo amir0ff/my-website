@@ -34,7 +34,7 @@
     "imagemin-pngquant": "^10.0.0",
     "imagemin-svgo": "^11.0.1",
     "minimist": "^1.2.8",
-    "npm-check-updates": "^19.2.0",
+    "npm-check-updates": "^23.1.0",
     "postcss": "^8.5.6",
     "sass": "^1.97.0"
   },
